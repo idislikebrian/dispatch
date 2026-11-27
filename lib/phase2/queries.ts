@@ -21,9 +21,14 @@ export async function listObjectives(query: ObjectiveQuery = {}) {
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
     take: limit + 1,
-    include: { ownerAgent: true, assignedAgent: true },
+    include: { ownerAgent: true, assignedAgent: true, receipts: { orderBy: { updatedAt: "desc" }, take: 10 } },
   });
   const next = rows.length > limit ? rows.pop() : undefined;
+  const snapshots = await prisma.linearIssueSnapshot.findMany({
+    where: { identifier: { in: rows.map((row) => row.linearIdentifier) } },
+    select: { identifier: true, upstreamId: true, url: true },
+  });
+  const snapshotByIdentifier = new Map(snapshots.map((snapshot) => [snapshot.identifier, snapshot]));
   return {
     data: rows.map((row) => ({
     id: row.id,
@@ -39,6 +44,15 @@ export async function listObjectives(query: ObjectiveQuery = {}) {
     sourceUpdatedAt: row.sourceUpdatedAt,
     updatedAt: row.updatedAt,
     project: row.projectName,
+    sourceUrl: snapshotByIdentifier.get(row.linearIdentifier)?.url ?? null,
+    upstreamId: snapshotByIdentifier.get(row.linearIdentifier)?.upstreamId ?? null,
+    receipts: row.receipts.map((receipt) => ({
+      id: receipt.id,
+      state: executionReceiptState(receipt).state,
+      verificationState: executionReceiptState(receipt).verificationState,
+      provenance: executionReceiptState(receipt).provenance,
+      evidenceRef: receipt.evidenceRef,
+    })),
     })),
     nextCursor: next?.id ?? null,
     filters: { search: search || null, status: query.status || null, project: query.project || null },
