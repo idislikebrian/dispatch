@@ -10,7 +10,9 @@ remain queryable.
 
 | agent / record | classification | evidence | confidence | action |
 | --- | --- | --- | --- | --- |
-| June | unknown | local runtime/reporting integration exists; active runtime entry point was not found in the reviewed Dispatch checkout | partial | preserve records; do not infer lifecycle |
+| June | persistent | owner confirmation; registered production identity, native OpenClaw dispatch-reporter plugin, and sustained authenticated heartbeat/event delivery | owner-confirmed and telemetry-backed | include in default active view; connectivity remains a separate signal |
+| Mateo | persistent | owner designation as an operational agent | owner-confirmed; Dispatch registration/connectivity unavailable | do not fabricate a Dispatch row or connectivity measurement |
+| Paco | persistent | owner designation as an operational agent | owner-confirmed; Dispatch registration/connectivity unavailable | do not fabricate a Dispatch row or connectivity measurement |
 | OpenClaw | unknown | synthetic seed fixture only; no production identity evidence in this isolated review | low | exclude synthetic fixture from historical claims |
 | Kimi Sub-Agent | unknown | synthetic seed fixture only; no production identity evidence in this isolated review | low | exclude synthetic fixture from historical claims |
 | Bernoulli | unknown | name appeared in a prior attribution question; no local definition or provenance record was found | none | retain any future record; do not classify |
