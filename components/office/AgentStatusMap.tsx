@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Circle, ClockCountdown, FolderOpen, ChartBar } from "@phosphor-icons/react";
 import { fetchAPI } from "@/lib/api";
 import styles from "./AgentStatusMap.module.css";
@@ -18,6 +19,7 @@ interface Agent {
   telemetryFreshness?: string;
   executionState?: string;
   financialMetrics?: string;
+  classification?: string;
 }
 
 function deriveStatus(agent: Agent): string {
@@ -81,6 +83,7 @@ export default function AgentStatusMap() {
         <span>Agent Status</span>
         {error && <span className={styles.errorBadge}>OFFLINE</span>}
         <span className={styles.count}>{agents.length} agent{agents.length !== 1 ? "s" : ""}</span>
+        <Link className={styles.historyLink} href="/dashboard/agents/history">history</Link>
       </div>
 
       {agents.length === 0 && !error && (
@@ -126,6 +129,7 @@ export default function AgentStatusMap() {
                 <span className={styles.metaItem}>
                   {agent.connectivity ?? "connectivity unavailable"} · {agent.telemetryFreshness ?? "freshness unavailable"}
                 </span>
+                <span className={styles.metaItem}>lifecycle: {agent.classification ?? "unknown"}</span>
               </div>
               <div className={styles.cardMeta}>
                 <span className={styles.metaItem}>

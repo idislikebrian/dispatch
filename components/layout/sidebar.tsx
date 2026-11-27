@@ -15,6 +15,7 @@ const navItems = [
   { href: '/dashboard/memory', label: 'Memory', icon: BrainIcon },
   { href: '/dashboard/team', label: 'Team', icon: UsersIcon },
   { href: '/dashboard/agents', label: 'Agents', icon: KeyIcon },
+  { href: '/dashboard/agents/history', label: 'Agent History', icon: ClockIcon },
   { href: '/dashboard/office', label: 'Office', icon: BuildingIcon },
   { href: '/dashboard/objectives', label: 'Objectives', icon: TargetIcon },
 ];
@@ -194,6 +195,10 @@ function BuildingIcon({ className }: { className?: string }) {
       <path d="M8 14h.01" />
     </svg>
   );
+}
+
+function ClockIcon({ className }: { className?: string }) {
+  return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 14" /></svg>;
 }
 
 function KeyIcon({ className }: { className?: string }) {
