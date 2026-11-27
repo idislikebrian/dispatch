@@ -7,6 +7,8 @@
   margin-bottom: 1.5rem;
 }
 
+.description { color: var(--grey); font-family: var(--font-mono); font-size: 0.75rem; margin: 0.5rem 0 0; max-width: 70ch; }
+
 .title {
   font-size: 1.5rem;
   font-weight: 700;
@@ -31,3 +33,5 @@
 .noPadding {
   padding: 0 !important;
 }
+
+@media (max-width: 640px) { .container { padding: 1rem; } .title { font-size: 1.2rem; } }

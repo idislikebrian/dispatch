@@ -32,17 +32,22 @@ interface ContentListProps {
   filterStage?: string | null;
 }
 
+interface ContentResponse { items: ContentItem[]; total: number; }
+
 export default function ContentList({ filterStage }: ContentListProps) {
   const [items, setItems] = useState<ContentItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const query = filterStage ? `?stage=${filterStage}` : "";
-        const data = await fetchAPI<ContentItem[]>(`/api/content${query}`);
-        setItems(data || []);
+        const params = new URLSearchParams({ includeCounts: "true", limit: "1000" });
+        if (filterStage) params.set("stage", filterStage);
+        const data = await fetchAPI<ContentResponse>(`/api/content?${params}`);
+        setItems(data.items || []);
+        setTotal(data.total || 0);
         setError(null);
         setLoading(false);
       } catch (e) {
@@ -58,7 +63,7 @@ export default function ContentList({ filterStage }: ContentListProps) {
 
   return (
     <div className={styles.container}>
-      <div className={styles.header}>Content List</div>
+      <div className={styles.header}><span>Content List</span><span className={styles.headerMeta}>{filterStage ? `filtered: ${filterStage}` : `all content · ${total} total`}</span></div>
 
       {error && <div className={styles.errorRow}>{error}</div>}
 
@@ -92,7 +97,7 @@ export default function ContentList({ filterStage }: ContentListProps) {
             {items.map((item) => (
               <tr key={item.id} className={styles.row}>
                 <td className={styles.td}>
-                  <span className={styles.titleCell}>
+                  <span className={styles.titleCell} title={item.title}>
                     <span className={styles.icon}>{getPlatformIcon(item.platform, 14)}</span>
                     <span>{item.title}</span>
                   </span>

@@ -33,16 +33,23 @@ interface ContentPipelineProps {
   filterStage?: string | null;
 }
 
+interface ContentResponse { items: ContentItem[]; counts: Record<string, number>; total: number; }
+
 export default function ContentPipeline({ filterStage }: ContentPipelineProps) {
   const [content, setContent] = useState<ContentItem[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const query = filterStage ? `?stage=${filterStage}` : "";
-        const data = await fetchAPI<ContentItem[]>(`/api/content${query}`);
-        setContent(data || []);
+        const params = new URLSearchParams({ includeCounts: "true", limit: "1000" });
+        if (filterStage) params.set("stage", filterStage);
+        const data = await fetchAPI<ContentResponse>(`/api/content?${params}`);
+        setContent(data.items || []);
+        setCounts(data.counts || {});
+        setTotal(data.total || 0);
         setError(null);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to fetch content");
@@ -66,7 +73,7 @@ export default function ContentPipeline({ filterStage }: ContentPipelineProps) {
 
   return (
     <div className={styles.container}>
-      <div className={styles.header}>Pipeline View</div>
+      <div className={styles.header}><span>Pipeline View</span><span className={styles.headerMeta}>{filterStage ? `filtered: ${filterStage}` : `all content · ${total} total`}</span></div>
       <div className={styles.pipelineWrapper}>
         <div className={styles.pipeline}>
           {stages.map((column) => (
@@ -77,7 +84,7 @@ export default function ContentPipeline({ filterStage }: ContentPipelineProps) {
               >
                 <span className={styles.stageName}>{column.stage}</span>
                 <span className={styles.count} style={{ fontVariantNumeric: "tabular-nums" }}>
-                  {column.items.length}
+                  {counts[column.stage] ?? column.items.length}
                 </span>
               </div>
               <div className={styles.columnContent}>
@@ -101,6 +108,7 @@ export default function ContentPipeline({ filterStage }: ContentPipelineProps) {
                   ))
                 )}
               </div>
+              {column.items.length < (counts[column.stage] ?? column.items.length) && <div className={styles.partial}>showing {column.items.length} of {counts[column.stage]} cards</div>}
             </div>
           ))}
         </div>
