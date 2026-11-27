@@ -11,7 +11,7 @@ test('Linear sync reads paginated issues without mutation methods', async () => 
     requests.push({ method: init?.method, body: String(init?.body), authorization: new Headers(init?.headers).get('authorization') ?? undefined });
     page++;
     return new Response(JSON.stringify({ data: { issues: {
-      nodes: [{ identifier: `COB-${page}`, title: `Issue ${page}`, url: 'https://linear.app/example', priority: 2, dueDate: null, updatedAt: '2026-11-25T00:00:00.000Z', archived: false, state: { name: 'Todo' }, team: { key: 'COB' }, project: null }],
+      nodes: [{ id: `upstream-${page}`, identifier: `COB-${page}`, title: `Issue ${page}`, url: 'https://linear.app/example', priority: 2, dueDate: null, updatedAt: '2026-11-25T00:00:00.000Z', archivedAt: null, state: { name: 'Todo' }, team: { key: 'COB' }, project: null }],
       pageInfo: { hasNextPage: page === 1, endCursor: page === 1 ? 'cursor-1' : null },
     } } }), { status: 200, headers: { 'content-type': 'application/json' } });
   };
