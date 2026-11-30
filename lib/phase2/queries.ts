@@ -129,4 +129,3 @@ export async function listExecutionReceipts() {
     evidenceRef: row.evidenceRef,
   }));
 }
-

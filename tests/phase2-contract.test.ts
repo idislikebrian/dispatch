@@ -34,4 +34,3 @@ test("coordination and execution contracts expose no scheduler authority", () =>
     provenance: "provider-reported",
   });
 });
-
