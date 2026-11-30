@@ -9,4 +9,3 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   try { return observationResponse(await listCoordination()); }
   catch { return NextResponse.json({ error: "Coordination data unavailable" }, { status: 503 }); }
 }
-

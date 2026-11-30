@@ -6,7 +6,6 @@ export async function requireTelemetryRead(request: NextRequest): Promise<NextRe
   if (auth.denied) return auth.denied;
   return null;
 }
-
 export function observationResponse<T>(data: T[]) {
   return NextResponse.json({
     data,

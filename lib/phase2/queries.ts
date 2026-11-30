@@ -8,7 +8,6 @@ export interface ObjectiveQuery {
   cursor?: string;
   limit?: number;
 }
-
 export async function listObjectives(query: ObjectiveQuery = {}) {
   const limit = Math.max(1, Math.min(query.limit ?? 25, 100));
   const search = query.search?.trim();

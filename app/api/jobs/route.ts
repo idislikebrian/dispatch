@@ -9,4 +9,3 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   try { return observationResponse(await listScheduledJobs()); }
   catch { return NextResponse.json({ error: "Scheduled-job data unavailable" }, { status: 503 }); }
 }
-

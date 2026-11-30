@@ -9,4 +9,3 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   try { return observationResponse(await listExecutionReceipts()); }
   catch { return NextResponse.json({ error: "Execution receipt data unavailable" }, { status: 503 }); }
 }
-

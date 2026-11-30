@@ -17,4 +17,3 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
   catch { return NextResponse.json({ error: "Objective data unavailable" }, { status: 503 }); }
 }
-
