@@ -80,7 +80,6 @@ export async function listScheduledJobs() {
     lastReceipt: row.receipts[0] ? executionReceiptState(row.receipts[0]) : null,
   }));
 }
-
 export async function listCoordination() {
   const rows = await prisma.agentCoordination.findMany({
     orderBy: { updatedAt: "desc" },

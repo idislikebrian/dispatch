@@ -51,7 +51,6 @@ export function clampProgress(progress: number | null | undefined): number | nul
   if (progress === null || progress === undefined || !Number.isFinite(progress)) return null;
   return Math.max(0, Math.min(100, Math.round(progress)));
 }
-
 export function executionReceiptState(input: {
   state?: string | null;
   verificationState?: string | null;

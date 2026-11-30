@@ -17,7 +17,6 @@ test("objective progress is bounded without inventing missing progress", () => {
   assert.equal(clampProgress(140), 100);
   assert.equal(clampProgress(42.4), 42);
 });
-
 test("receipt state separates execution from verification", () => {
   assert.deepEqual(executionReceiptState({ state: "executed", verificationState: "unverified", source: "agent", provenance: "measured" }), {
     state: "executed",
