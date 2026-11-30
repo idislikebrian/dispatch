@@ -59,7 +59,6 @@ export async function listObjectives(query: ObjectiveQuery = {}) {
     error: null,
   };
 }
-
 export async function listScheduledJobs() {
   const rows = await prisma.scheduledJob.findMany({
     orderBy: [{ nextRunAt: "asc" }, { updatedAt: "desc" }],

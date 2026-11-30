@@ -11,7 +11,6 @@ test("missing observations remain explicitly unavailable", () => {
   });
   assert.deepEqual(observed(0, "measured"), { value: 0, available: true, provenance: "measured" });
 });
-
 test("objective progress is bounded without inventing missing progress", () => {
   assert.equal(clampProgress(undefined), null);
   assert.equal(clampProgress(-5), 0);

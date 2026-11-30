@@ -47,7 +47,6 @@ export function observed<T>(value: T | null | undefined, provenance: Observation
   }
   return { value, available: true, provenance } as Available<T>;
 }
-
 export function clampProgress(progress: number | null | undefined): number | null {
   if (progress === null || progress === undefined || !Number.isFinite(progress)) return null;
   return Math.max(0, Math.min(100, Math.round(progress)));

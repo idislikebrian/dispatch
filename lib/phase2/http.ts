@@ -13,4 +13,3 @@ export function observationResponse<T>(data: T[]) {
     reason: data.length > 0 ? null : "No observed records are available",
   });
 }
-
