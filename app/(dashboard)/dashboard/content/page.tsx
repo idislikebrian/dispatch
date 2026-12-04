@@ -14,6 +14,7 @@ export default function ContentPage() {
     <div className={styles.container}>
       <div className={styles.header}>
         <h1 className={styles.title}>Content</h1>
+        <p className={styles.description}>pipeline and list counts are exact for the active dataset; cards may be paged when the dataset is large.</p>
       </div>
 
       <div className={styles.layout}>

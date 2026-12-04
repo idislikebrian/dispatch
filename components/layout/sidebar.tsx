@@ -15,7 +15,9 @@ const navItems = [
   { href: '/dashboard/memory', label: 'Memory', icon: BrainIcon },
   { href: '/dashboard/team', label: 'Team', icon: UsersIcon },
   { href: '/dashboard/agents', label: 'Agents', icon: KeyIcon },
+  { href: '/dashboard/agents/history', label: 'Agent History', icon: ClockIcon },
   { href: '/dashboard/office', label: 'Office', icon: BuildingIcon },
+  { href: '/dashboard/objectives', label: 'Objectives', icon: TargetIcon },
 ];
 
 export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
@@ -195,6 +197,14 @@ function BuildingIcon({ className }: { className?: string }) {
   );
 }
 
+function ClockIcon({ className }: { className?: string }) {
+  return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 14" /></svg>;
+}
+
 function KeyIcon({ className }: { className?: string }) {
   return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6" /><path d="m15 7 2 2" /><path d="m18 4 2 2" /></svg>;
+}
+
+function TargetIcon({ className }: { className?: string }) {
+  return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></svg>;
 }

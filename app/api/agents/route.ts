@@ -10,12 +10,20 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     if (auth.denied) return auth.denied;
     const { agentScope } = auth.actor;
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const includeSynthetic = new URL(request.url).searchParams.get('includeSynthetic') === 'true';
+    const params = new URL(request.url).searchParams;
+    const includeSynthetic = params.get('includeSynthetic') === 'true';
+    const view = params.get('view') ?? 'active';
+    const lifecycleWhere = view === 'active'
+      ? { classification: { in: ['persistent', 'ephemeral'] } }
+      : view === 'history'
+        ? { OR: [{ classification: { in: ['completed', 'retired'] } }, { classification: { notIn: ['persistent', 'ephemeral', 'completed', 'retired'] } }] }
+        : {};
 
     const agents = await prisma.agent.findMany({
       where: {
         ...(agentScope ? { id: agentScope } : {}),
         ...(includeSynthetic ? {} : { isSynthetic: false }),
+        ...lifecycleWhere,
       },
       orderBy: { name: 'asc' },
       include: {

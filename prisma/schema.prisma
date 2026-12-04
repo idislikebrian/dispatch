@@ -17,23 +17,23 @@ model User {
 }
 
 model AuthenticatedIdentity {
-  id               String              @id @default(cuid())
-  name             String
-  keyId            String              @unique
-  secretCiphertext String
-  active           Boolean             @default(true)
-  lastUsedAt       DateTime?
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
-  agentId          String?             @unique
-  agent            Agent?              @relation(fields: [agentId], references: [id], onDelete: SetNull)
-  project          Project?
-  permissions      Json?
-  revokedAt        DateTime?
-  rotatedAt        DateTime?
-  requestNonces    RequestNonce[]
-  idempotencyKeys  IdempotencyRecord[]
-  auditEvents      IdentityAuditEvent[]
+  id                 String               @id @default(cuid())
+  name               String
+  keyId              String               @unique
+  secretCiphertext   String
+  active             Boolean              @default(true)
+  lastUsedAt         DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  agentId            String?              @unique
+  agent              Agent?               @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  project            Project?
+  permissions        Json?
+  revokedAt          DateTime?
+  rotatedAt          DateTime?
+  requestNonces      RequestNonce[]
+  idempotencyKeys    IdempotencyRecord[]
+  auditEvents        IdentityAuditEvent[]
   enrollmentRequests EnrollmentRequest[]
 
   @@index([active])
@@ -106,8 +106,9 @@ model LogEntry {
 }
 
 model LinearIssueSnapshot {
-  id              String   @id @default(cuid())
-  identifier      String   @unique
+  id              String    @id @default(cuid())
+  upstreamId      String?   @unique
+  identifier      String    @unique
   title           String
   status          String?
   teamKey         String?
@@ -116,13 +117,22 @@ model LinearIssueSnapshot {
   url             String?
   dueDate         DateTime?
   sourceUpdatedAt DateTime?
-  archived        Boolean  @default(false)
+  archived        Boolean   @default(false)
   payload         Json?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   @@index([status])
   @@index([sourceUpdatedAt])
+}
+
+model LinearSyncState {
+  key            String   @id
+  lastAttemptAt  DateTime?
+  lastSuccessAt  DateTime?
+  lastError      String?
+  itemCount      Int?
+  updatedAt      DateTime @updatedAt
 }
 
 // ─── Agent Telemetry ────────────────────────────────────────────────────────
@@ -156,10 +166,149 @@ model Agent {
   events     AgentEvent[]
   costEvents AgentCostEvent[]
   interrupts AgentInterrupt[]
-  identity  AuthenticatedIdentity?
+  identity   AuthenticatedIdentity?
+
+  objectivesOwned      DispatchObjective[] @relation("ObjectiveOwner")
+  objectivesAssigned   DispatchObjective[] @relation("ObjectiveAssignee")
+  coordinationSent     AgentCoordination[] @relation("CoordinationSender")
+  coordinationReceived AgentCoordination[] @relation("CoordinationRecipient")
+  executionReceipts    ExecutionReceipt[]
 
   @@index([project])
   @@index([classification])
+}
+
+// ─── Office Phase 2 observation contracts ──────────────────────────────────
+
+model DispatchObjective {
+  id               String    @id @default(cuid())
+  linearIdentifier String    @unique
+  title            String
+  status           String
+  progress         Int?
+  blocker          String?
+  ownerAgentId     String?
+  ownerAgent       Agent?    @relation("ObjectiveOwner", fields: [ownerAgentId], references: [id], onDelete: SetNull)
+  assignedAgentId  String?
+  assignedAgent    Agent?    @relation("ObjectiveAssignee", fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  source           String
+  provenance       String
+  projectName      String?
+  sourceUpdatedAt  DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  coordination AgentCoordination[]
+  receipts     ExecutionReceipt[]
+
+  @@index([status])
+  @@index([ownerAgentId])
+  @@index([assignedAgentId])
+  @@index([sourceUpdatedAt])
+}
+
+model ScheduledJob {
+  id          String    @id @default(cuid())
+  jobKey      String    @unique
+  name        String
+  scheduler   String
+  schedule    String?
+  timezone    String?
+  commandRef  String?
+  source      String
+  provenance  String
+  nextRunAt   DateTime?
+  lastRunAt   DateTime?
+  lastOutcome String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  receipts ExecutionReceipt[]
+
+  @@index([nextRunAt])
+  @@index([lastRunAt])
+  @@index([scheduler])
+}
+
+model AgentCoordination {
+  id               String             @id @default(cuid())
+  correlationId    String
+  senderAgentId    String?
+  senderAgent      Agent?             @relation("CoordinationSender", fields: [senderAgentId], references: [id], onDelete: SetNull)
+  recipientAgentId String?
+  recipientAgent   Agent?             @relation("CoordinationRecipient", fields: [recipientAgentId], references: [id], onDelete: SetNull)
+  objectiveId      String?
+  objective        DispatchObjective? @relation(fields: [objectiveId], references: [id], onDelete: SetNull)
+  state            String
+  message          String?
+  source           String
+  provenance       String
+  requestedAt      DateTime
+  deliveredAt      DateTime?
+  acknowledgedAt   DateTime?
+  handedOffAt      DateTime?
+  resolvedAt       DateTime?
+  failureReason    String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([correlationId])
+  @@index([state])
+  @@index([senderAgentId])
+  @@index([recipientAgentId])
+  @@index([objectiveId])
+}
+
+model ExecutionReceipt {
+  id                String             @id @default(cuid())
+  correlationId     String
+  commandRef        String?
+  objectiveId       String?
+  objective         DispatchObjective? @relation(fields: [objectiveId], references: [id], onDelete: SetNull)
+  scheduledJobId    String?
+  scheduledJob      ScheduledJob?      @relation(fields: [scheduledJobId], references: [id], onDelete: SetNull)
+  agentId           String?
+  agent             Agent?             @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  state             String
+  verificationState String
+  source            String
+  provenance        String
+  requestedAt       DateTime
+  deliveredAt       DateTime?
+  acknowledgedAt    DateTime?
+  startedAt         DateTime?
+  executedAt        DateTime?
+  verifiedAt        DateTime?
+  failureReason     String?
+  evidenceRef       String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([correlationId])
+  @@index([state])
+  @@index([verificationState])
+  @@index([agentId])
+  @@index([scheduledJobId])
+  @@index([objectiveId])
+}
+
+model ResourceHealthSnapshot {
+  id               String   @id @default(cuid())
+  source           String
+  provenance       String
+  memoryUsedBytes  BigInt?
+  memoryTotalBytes BigInt?
+  swapUsedBytes    BigInt?
+  swapTotalBytes   BigInt?
+  heartbeatState   String
+  authState        String
+  queueState       String
+  blocker          String?
+  observedAt       DateTime
+  createdAt        DateTime @default(now())
+
+  @@index([observedAt])
+  @@index([source, observedAt])
 }
 
 model EnrollmentRequest {

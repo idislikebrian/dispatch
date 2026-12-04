@@ -16,6 +16,8 @@
   color: var(--black);
 }
 
+.headerMeta { margin-left: auto; color: var(--grey); font-family: var(--font-mono); font-size: .7rem; font-weight: 400; text-transform: none; letter-spacing: normal; }
+
 .pipelineWrapper {
   overflow-x: auto;
   background: var(--white);
@@ -127,6 +129,8 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 
 .bullet {
@@ -145,6 +149,8 @@
   justify-content: center;
 }
 
+.partial { padding: .45rem .75rem; color: var(--grey); font-family: var(--font-mono); font-size: .65rem; border-top: 1px solid var(--light-grey); }
+
 .error {
   padding: 1rem;
   background: #fee;
@@ -153,4 +159,6 @@
   font-family: var(--font-mono);
   text-align: center;
 }
+
+@media (max-width: 640px) { .header { align-items: flex-start; flex-direction: column; gap: .3rem; } .headerMeta { margin-left: 0; } .pipeline { height: 420px; } .column { min-width: 210px; } }
 

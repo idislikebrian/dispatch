@@ -145,6 +145,7 @@ async function GET(request: NextRequest): Promise<NextResponse> {
     const platformParam = searchParams.get('platform');
     const projectParam = searchParams.get('project');
     const limitParam = searchParams.get('limit');
+    const includeCounts = searchParams.get('includeCounts') === 'true';
 
     // Parse limit (default 50)
     let limit = Math.min(1000, Math.max(1, parseInt(limitParam || '50', 10)));
@@ -183,6 +184,14 @@ async function GET(request: NextRequest): Promise<NextResponse> {
       orderBy: { createdAt: 'desc' },
       take: limit,
     });
+
+    if (includeCounts) {
+      const grouped = await prisma.contentItem.groupBy({ by: ['stage'], _count: { stage: true }, where });
+      const counts: Record<string, number> = {};
+      for (const stage of Object.values(ContentStage)) counts[stage] = 0;
+      for (const row of grouped) counts[row.stage] = row._count.stage;
+      return NextResponse.json({ items: contentItems, counts, total: Object.values(counts).reduce((sum, count) => sum + count, 0) }, { status: 200 });
+    }
 
     return NextResponse.json(contentItems, { status: 200 });
   } catch (error) {
