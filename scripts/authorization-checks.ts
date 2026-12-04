@@ -86,6 +86,25 @@ export async function runAuthorizationChecks(options: CheckOptions): Promise<{ p
     }
     const full = await provision('full', ['heartbeat:write', 'events:write', 'costs:write', 'telemetry:read', 'interrupts:claim']);
     const other = await provision('other', ['heartbeat:write', 'events:write', 'costs:write', 'telemetry:read', 'interrupts:claim']);
+    // These are synthetic test credentials, but their agent records model
+    // legitimate (non-synthetic) Dispatch identities.  Mark them as active
+    // lifecycle records so the test exercises the production visibility path
+    // instead of accidentally testing the unverified/history filter.
+    await prisma.agent.updateMany({
+      where: { id: { in: [full.agent.agentId, other.agent.agentId] } },
+      data: { isSynthetic: false, classification: 'persistent', classificationEvidence: 'isolated authorization visibility fixture' },
+    });
+    const syntheticFixture = await prisma.agent.create({
+      data: {
+        name: `qa-authz-synthetic-${run}`,
+        type: 'subagent',
+        project: 'Experimental',
+        isSynthetic: true,
+        classification: 'ephemeral',
+        classificationEvidence: 'isolated synthetic exclusion fixture',
+        harness: 'synthetic',
+      },
+    });
     // Mirrors the permissions of the production reporting agent.
     const reporter = await provision('reporter', ['heartbeat:write', 'events:write', 'telemetry:read']);
     const writeOnly = await provision('writeonly', ['heartbeat:write']);
@@ -143,6 +162,10 @@ export async function runAuthorizationChecks(options: CheckOptions): Promise<{ p
       const own = names((await expect('agent', 200, full, 'GET', path)).data);
       check(`agent sees only itself: ${path}`, own.length > 0 && own.every((name) => name === full.agent.name), `${new Set(own).size} agents`);
     }
+    const defaultAgents = names((await expect('operator', 200, operator, 'GET', '/api/agents')).data);
+    check('default agent view excludes synthetic records', !defaultAgents.includes(syntheticFixture.name));
+    const optedInAgents = names((await expect('operator', 200, operator, 'GET', '/api/agents?includeSynthetic=true')).data);
+    check('explicit synthetic opt-in exposes synthetic records', optedInAgents.includes(syntheticFixture.name));
     await expect('agent asks for another', 403, full, 'GET', `/api/activity?agentId=${other.agent.agentId}`);
     const readback = `/api/telemetry/readback?agentId=${full.agent.agentId}`;
     await expect('anonymous', 401, anon, 'GET', readback);
