@@ -20,10 +20,12 @@
 
 .tableWrapper {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .table {
   width: 100%;
+  min-width: 760px;
   border-collapse: collapse;
   font-size: 0.8rem;
 }
@@ -61,10 +63,13 @@
   color: var(--black);
 }
 
+.td:first-child { max-width: 360px; }
+
 .titleCell {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  overflow-wrap: anywhere;
 }
 
 .icon {
@@ -110,4 +115,8 @@
   font-family: var(--font-mono);
   background: #fee;
 }
+
+.headerMeta { margin-left: auto; color: var(--grey); font-family: var(--font-mono); font-size: .7rem; font-weight: 400; text-transform: none; letter-spacing: normal; }
+
+@media (max-width: 640px) { .header { align-items: flex-start; flex-direction: column; gap: .3rem; } .headerMeta { margin-left: 0; } .td:first-child { max-width: 280px; } }
 

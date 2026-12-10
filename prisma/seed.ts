@@ -18,6 +18,11 @@ async function main() {
     { name: 'OpenClaw', type: 'openclaw', project: Project.Experimental, isSynthetic: true, classification: 'synthetic', classificationEvidence: 'prisma/seed.ts agentDefs', harness: 'openclaw', responsibility: 'synthetic seed fixture' },
     { name: 'June', type: 'openclaw', project: Project.Experimental, isSynthetic: true, classification: 'synthetic', classificationEvidence: 'prisma/seed.ts agentDefs', harness: 'openclaw', responsibility: 'synthetic seed fixture' },
     { name: 'Kimi Sub-Agent', type: 'subagent', project: Project.Cobalt, isSynthetic: true, classification: 'synthetic', classificationEvidence: 'prisma/seed.ts agentDefs', harness: 'synthetic', responsibility: 'synthetic seed fixture' },
+    { name: 'Fixture Persistent', type: 'openclaw', project: Project.Experimental, isSynthetic: true, classification: 'persistent', classificationEvidence: 'prisma/seed.ts lifecycle fixture', harness: 'synthetic', responsibility: 'synthetic lifecycle fixture' },
+    { name: 'Fixture Ephemeral', type: 'subagent', project: Project.Experimental, isSynthetic: true, classification: 'ephemeral', classificationEvidence: 'prisma/seed.ts lifecycle fixture', harness: 'synthetic', responsibility: 'synthetic lifecycle fixture' },
+    { name: 'Fixture Completed', type: 'subagent', project: Project.Experimental, isSynthetic: true, classification: 'completed', classificationEvidence: 'prisma/seed.ts lifecycle fixture', harness: 'synthetic', responsibility: 'synthetic lifecycle fixture' },
+    { name: 'Fixture Retired', type: 'subagent', project: Project.Experimental, isSynthetic: true, classification: 'retired', classificationEvidence: 'prisma/seed.ts lifecycle fixture', harness: 'synthetic', responsibility: 'synthetic lifecycle fixture' },
+    { name: 'Fixture Unknown', type: 'subagent', project: Project.Experimental, isSynthetic: true, classification: 'unknown', classificationEvidence: null, harness: 'synthetic', responsibility: 'synthetic lifecycle fixture' },
   ];
 
   const agentRecords: Record<string, string> = {}; // name -> id
@@ -38,6 +43,8 @@ async function main() {
     { agentName: 'OpenClaw', status: 'online' },
     { agentName: 'June', status: 'idle' },
     { agentName: 'Kimi Sub-Agent', status: 'offline' },
+    { agentName: 'Fixture Persistent', status: 'offline' },
+    { agentName: 'Fixture Ephemeral', status: 'offline' },
   ];
 
   for (const hb of heartbeatDefs) {

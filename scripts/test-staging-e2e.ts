@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { PrismaClient } from '@prisma/client';
 import { signRequest } from '@/lib/security/signing';
 import { buildExecutionEvidence, hashSyntheticArtifact } from '@/integrations/june-harness-adapter';
+import { assertDisposableDatabase } from '../lib/db/destructive-guard';
 
 const base = process.env.BASE_URL ?? 'http://localhost:3100';
 // A pre-provisioned operator on the isolated target, which must also run with
@@ -47,6 +49,25 @@ async function operatorCommand(command: Record<string, unknown>): Promise<any> {
   return json(await request('/api/interrupt', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(command) }));
 }
 
+async function classifySyntheticAgent(name: string): Promise<void> {
+  const databaseUrl = process.env.DATABASE_URL;
+  assertDisposableDatabase([databaseUrl], process.env, 'synthetic acceptance fixture setup');
+  const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
+  try {
+    await prisma.agent.update({
+      where: { name },
+      data: {
+        isSynthetic: true,
+        classification: 'ephemeral',
+        classificationEvidence: 'local authenticated acceptance harness',
+        harness: 'synthetic',
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 async function main(): Promise<void> {
 if (!email || !password) throw new Error('E2E_OPERATOR_EMAIL and E2E_OPERATOR_PASSWORD are required');
 if (new URL(base).hostname === 'dispatch-taupe.vercel.app') throw new Error('refusing to run against production');
@@ -73,6 +94,7 @@ assert.equal(dashboardAfterLogin.status, 200, 'login session must reach the dash
 const tasksPage = await request('/dashboard/tasks');
 assert.equal(tasksPage.status, 200, 'authenticated navigation must reach dashboard tasks');
 const identity = await json(await request('/api/auth/identities', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'june-staging', permissions: ['heartbeat:write', 'events:write', 'telemetry:read', 'interrupts:claim'] }) }));
+await classifySyntheticAgent('june-staging');
 
 const heartbeat = await signed('/api/ingest/heartbeat', 'POST', { agentName: 'june-staging', agentType: 'openclaw', status: 'online', metadata: { synthetic: true } }, identity.keyId, identity.secret);
 assert.equal(heartbeat.status, 200);
@@ -86,7 +108,10 @@ assert.equal(idemEvent.status, 200);
 const idemReplay = await signed('/api/ingest/event', 'POST', { ...eventBody, message: 'synthetic idempotent event' }, identity.keyId, identity.secret, 'event-nonce-3', 'idem-event-1');
 assert.equal(idemReplay.status, 401, 'idempotency key replay must be rejected');
 
-const agents = await json(await signed('/api/agents', 'GET', {}, identity.keyId, identity.secret));
+// Synthetic fixtures are excluded by the production-safe default. The
+// authenticated acceptance read opts in explicitly, while retaining the
+// lifecycle classification filter exercised by the default endpoint.
+const agents = await json(await signed('/api/agents?includeSynthetic=true', 'GET', {}, identity.keyId, identity.secret));
 const agent = agents.find((value: any) => value.name === 'june-staging');
 assert.ok(agent, 'agent should be visible through authenticated read');
 
@@ -130,7 +155,7 @@ await new Promise((resolve) => setTimeout(resolve, 100));
 const afterExpiration = await json(await signed(`/api/interrupt?agentId=${agent.id}`, 'GET', {}, identity.keyId, identity.secret));
 assert.equal(afterExpiration.interrupts.some((item: any) => item.id === expiringCommand.id), false, 'expired command must not be delivered');
 assert.equal(hashSyntheticArtifact(await readFile(artifactPath, 'utf8')), completedEvidence.artifactSha256, 'artifact hash must match completion evidence');
-const activity = await json(await signed(`/api/activity?agentId=${agent.id}`, 'GET', {}, identity.keyId, identity.secret));
+const activity = await json(await signed(`/api/activity?agentId=${agent.id}&includeSynthetic=true`, 'GET', {}, identity.keyId, identity.secret));
 assert.ok(activity.some((item: any) => item.message === 'synthetic command execution completed' && item.metadata?.commandId === claimed.id), 'completion evidence must be readable');
 assert.ok(activity.some((item: any) => item.message === 'synthetic command execution failed' && item.metadata?.commandId === retryCommand.id), 'failure evidence must be readable');
 

@@ -26,6 +26,14 @@
   font-weight: 400;
 }
 
+.historyLink {
+  color: var(--black);
+  font-size: 0.7rem;
+  text-decoration: underline;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 .errorBadge {
   font-size: 0.65rem;
   padding: 0.1rem 0.4rem;

@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 
 export interface LinearIssue {
+  id: string;
   identifier: string;
   title: string;
   url: string;
@@ -16,7 +17,7 @@ export interface LinearIssue {
 
 const QUERY = `query DispatchLinearSync($after: String, $filter: IssueFilter) {
   issues(first: 50, after: $after, filter: $filter, orderBy: updatedAt) {
-    nodes { identifier title url priority dueDate updatedAt archivedAt
+    nodes { id identifier title url priority dueDate updatedAt archivedAt
       state { name } team { key } project { name }
     }
     pageInfo { hasNextPage endCursor }
@@ -57,10 +58,12 @@ export async function syncLinearIssues(issues: LinearIssue[]): Promise<{ written
   const identifiers = new Set(issues.map((issue) => issue.identifier));
   let archived = 0;
   await prisma.$transaction(async (tx) => {
+    await tx.linearSyncState.upsert({ where: { key: 'linear' }, create: { key: 'linear', lastAttemptAt: new Date() }, update: { lastAttemptAt: new Date(), lastError: null } });
     for (const issue of issues) {
       await tx.linearIssueSnapshot.upsert({
         where: { identifier: issue.identifier },
         create: {
+          upstreamId: issue.id,
           identifier: issue.identifier, title: issue.title, url: issue.url,
           priority: issue.priority, dueDate: issue.dueDate ? new Date(issue.dueDate) : null,
           sourceUpdatedAt: new Date(issue.updatedAt), archived: Boolean(issue.archivedAt),
@@ -68,6 +71,7 @@ export async function syncLinearIssues(issues: LinearIssue[]): Promise<{ written
           projectName: issue.project?.name ?? null, payload: issue as unknown as Prisma.InputJsonValue,
         },
         update: {
+          upstreamId: issue.id,
           title: issue.title, url: issue.url, priority: issue.priority,
           dueDate: issue.dueDate ? new Date(issue.dueDate) : null,
           sourceUpdatedAt: new Date(issue.updatedAt), archived: Boolean(issue.archivedAt),
@@ -80,6 +84,15 @@ export async function syncLinearIssues(issues: LinearIssue[]): Promise<{ written
       const result = await tx.linearIssueSnapshot.updateMany({ where: { identifier: { notIn: [...identifiers] }, archived: false }, data: { archived: true } });
       archived = result.count;
     }
+    await tx.linearSyncState.update({ where: { key: 'linear' }, data: { lastSuccessAt: new Date(), lastError: null, itemCount: issues.length } });
   }, { timeout: 120_000 });
   return { written: issues.length, archived };
+}
+
+export async function recordLinearSyncError(error: unknown): Promise<void> {
+  await prisma.linearSyncState.upsert({
+    where: { key: 'linear' },
+    create: { key: 'linear', lastAttemptAt: new Date(), lastError: error instanceof Error ? error.message.slice(0, 500) : 'Linear sync failed' },
+    update: { lastAttemptAt: new Date(), lastError: error instanceof Error ? error.message.slice(0, 500) : 'Linear sync failed' },
+  });
 }
