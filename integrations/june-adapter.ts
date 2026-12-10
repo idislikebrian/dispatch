@@ -10,6 +10,9 @@ export interface JuneTelemetry {
   project: DispatchProject;
   agentType?: string;
   metadata?: Record<string, unknown>;
+  /** Optional bounded provenance, stored in the existing JSON metadata field. */
+  provider?: string;
+  failure?: { code?: string; message?: string };
   requestId?: string;
 }
 
@@ -47,7 +50,11 @@ export function buildSignedRequest(
     type: telemetry.type,
     message: telemetry.message,
     project: telemetry.project,
-    metadata: telemetry.metadata,
+    metadata: {
+      ...telemetry.metadata,
+      ...(telemetry.provider ? { provider: telemetry.provider } : {}),
+      ...(telemetry.failure ? { failure: telemetry.failure } : {}),
+    },
   });
   const timestamp = String(nowMs);
   const requestId = telemetry.requestId ?? randomUUID();
@@ -65,6 +72,41 @@ export function buildSignedRequest(
       "idempotency-key": requestId,
     },
   };
+}
+
+export interface ReporterRetryOptions {
+  maxAttempts?: number;
+  baseDelayMs?: number;
+  fetchImpl?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export interface ReporterResult {
+  response: Response;
+  attempts: number;
+}
+
+/** Sends a signed observation with bounded retries for only transient failures. */
+export async function reportSignedRequest(request: DispatchRequest, options: ReporterRetryOptions = {}): Promise<ReporterResult> {
+  const maxAttempts = Math.max(1, Math.min(options.maxAttempts ?? 3, 5));
+  const baseDelayMs = Math.max(0, options.baseDelayMs ?? 100);
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const sleep = options.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+  let attempts = 0;
+  while (attempts < maxAttempts) {
+    attempts += 1;
+    try {
+      const response = await fetchImpl(request.url, { method: 'POST', headers: request.headers, body: request.body });
+      // 401/403 and all other 4xx responses are permanent authentication or
+      // validation failures. Only 429 and 5xx responses are transient.
+      const transient = response.status === 429 || response.status >= 500;
+      if (!transient || attempts >= maxAttempts) return { response, attempts };
+    } catch (error) {
+      if (attempts >= maxAttempts) throw error;
+    }
+    await sleep(baseDelayMs * 2 ** (attempts - 1));
+  }
+  throw new Error('Reporter retry limit exhausted');
 }
 
 export function verifySignedRequest(request: DispatchRequest, secret: string, maxSkewMs = 300_000): boolean {
