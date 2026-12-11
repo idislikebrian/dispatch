@@ -3,7 +3,12 @@ import { Prisma, PrismaClient, Project } from '@prisma/client';
 import { alertDedupeKey, normalizeQuotaObservation, quotaAlertKind } from '../lib/quota/normalize';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
-if (!/(127\.0\.0\.1|localhost).*(staging|test)/i.test(databaseUrl)) throw new Error('refusing quota staging acceptance outside a local staging/test database');
+const stagingTarget = process.env.COB876_STAGING_TARGET ?? 'local';
+const parsedDatabaseUrl = new URL(databaseUrl);
+const databaseName = parsedDatabaseUrl.pathname.slice(1);
+const isLocalStaging = /(127\.0\.0\.1|localhost).*(staging|test)/i.test(databaseUrl);
+const isHostedPreview = stagingTarget === 'hosted-preview' && parsedDatabaseUrl.hostname.endsWith('.neon.tech') && databaseName === 'dispatch_preview';
+if (!isLocalStaging && !isHostedPreview) throw new Error('refusing quota staging acceptance outside an explicit local staging/test or hosted dispatch_preview database');
 const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
 const agentName = `quota-staging-${Date.now()}`;
 const now = new Date();
