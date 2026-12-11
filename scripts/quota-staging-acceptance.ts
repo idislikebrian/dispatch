@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { PrismaClient, Project } from '@prisma/client';
+import { Prisma, PrismaClient, Project } from '@prisma/client';
 import { alertDedupeKey, normalizeQuotaObservation, quotaAlertKind } from '../lib/quota/normalize';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -21,7 +21,7 @@ async function main(): Promise<void> {
   try {
     for (const input of cases) {
       const normalized = normalizeQuotaObservation(input, now);
-      const row = await prisma.providerQuotaObservation.create({ data: { ...normalized, agentId: agent.id, project: Project.Experimental } });
+      const row = await prisma.providerQuotaObservation.create({ data: { ...normalized, agentId: agent.id, project: Project.Experimental, metadata: normalized.metadata === null ? Prisma.JsonNull : (normalized.metadata as Prisma.InputJsonValue) } });
       const kind = quotaAlertKind(normalized);
       if (!kind) continue;
       const dedupeKey = alertDedupeKey(agent.id, normalized, kind);
