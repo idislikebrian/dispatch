@@ -18,6 +18,7 @@ const navItems = [
   { href: '/dashboard/agents/history', label: 'Agent History', icon: ClockIcon },
   { href: '/dashboard/office', label: 'Office', icon: BuildingIcon },
   { href: '/dashboard/objectives', label: 'Objectives', icon: TargetIcon },
+  { href: '/dashboard/quotas', label: 'Quotas', icon: TargetIcon },
 ];
 
 export function Sidebar({ isOpen = false, onClose }: SidebarProps) {

@@ -127,12 +127,12 @@ model LinearIssueSnapshot {
 }
 
 model LinearSyncState {
-  key            String   @id
-  lastAttemptAt  DateTime?
-  lastSuccessAt  DateTime?
-  lastError      String?
-  itemCount      Int?
-  updatedAt      DateTime @updatedAt
+  key           String    @id
+  lastAttemptAt DateTime?
+  lastSuccessAt DateTime?
+  lastError     String?
+  itemCount     Int?
+  updatedAt     DateTime  @updatedAt
 }
 
 // ─── Agent Telemetry ────────────────────────────────────────────────────────
@@ -149,24 +149,25 @@ enum Project {
 }
 
 model Agent {
-  id               String   @id @default(cuid())
-  name             String   @unique
-  type             String // e.g. "openclaw", "subagent", "cron"
-  project          Project?
-  isSynthetic      Boolean  @default(false)
-  classification   String   @default("unverified")
+  id                     String   @id @default(cuid())
+  name                   String   @unique
+  type                   String // e.g. "openclaw", "subagent", "cron"
+  project                Project?
+  isSynthetic            Boolean  @default(false)
+  classification         String   @default("unverified")
   classificationEvidence String?
-  responsibility   String?
-  harness          String?
-  objectiveRef     String?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  responsibility         String?
+  harness                String?
+  objectiveRef           String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
-  heartbeats AgentHeartbeat[]
-  events     AgentEvent[]
-  costEvents AgentCostEvent[]
-  interrupts AgentInterrupt[]
-  identity   AuthenticatedIdentity?
+  heartbeats        AgentHeartbeat[]
+  events            AgentEvent[]
+  costEvents        AgentCostEvent[]
+  quotaObservations ProviderQuotaObservation[]
+  interrupts        AgentInterrupt[]
+  identity          AuthenticatedIdentity?
 
   objectivesOwned      DispatchObjective[] @relation("ObjectiveOwner")
   objectivesAssigned   DispatchObjective[] @relation("ObjectiveAssignee")
@@ -360,6 +361,34 @@ model AgentEvent {
   @@index([project])
 }
 
+model ProviderQuotaObservation {
+  id                 String    @id @default(cuid())
+  agentId            String
+  agent              Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  project            Project?
+  provider           String
+  accountRef         String?
+  model              String?
+  quotaWindow        String
+  quotaScope         String
+  remaining          Float?
+  limit              Float?
+  resetAt            DateTime?
+  status             String
+  source             String
+  observedAt         DateTime
+  providerObservedAt DateTime?
+  errorCode          String?
+  errorMessage       String?
+  idempotencyKey     String    @unique
+  metadata           Json?
+  createdAt          DateTime  @default(now())
+
+  @@index([agentId, observedAt])
+  @@index([provider, quotaWindow, observedAt])
+  @@index([status, observedAt])
+}
+
 model AgentCostEvent {
   id           String      @id @default(cuid())
   agentId      String
@@ -394,7 +423,7 @@ model AgentInterrupt {
   availableAt    DateTime  @default(now())
   attempts       Int       @default(0)
   acknowledgedAt DateTime?
-  deliveryState  String   @default("requested") // requested, delivered, acknowledged, executed, failed, unavailable
+  deliveryState  String    @default("requested") // requested, delivered, acknowledged, executed, failed, unavailable
   deliveredAt    DateTime?
   executedAt     DateTime?
   failedAt       DateTime?

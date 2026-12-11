@@ -1,0 +1,34 @@
+-- CreateTable
+CREATE TABLE "ProviderQuotaObservation" (
+    "id" TEXT NOT NULL,
+    "agentId" TEXT NOT NULL,
+    "project" "Project",
+    "provider" TEXT NOT NULL,
+    "accountRef" TEXT,
+    "model" TEXT,
+    "quotaWindow" TEXT NOT NULL,
+    "quotaScope" TEXT NOT NULL,
+    "remaining" DOUBLE PRECISION,
+    "limit" DOUBLE PRECISION,
+    "resetAt" TIMESTAMP(3),
+    "status" TEXT NOT NULL,
+    "source" TEXT NOT NULL,
+    "observedAt" TIMESTAMP(3) NOT NULL,
+    "providerObservedAt" TIMESTAMP(3),
+    "errorCode" TEXT,
+    "errorMessage" TEXT,
+    "idempotencyKey" TEXT NOT NULL,
+    "metadata" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "ProviderQuotaObservation_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ProviderQuotaObservation_idempotencyKey_key" ON "ProviderQuotaObservation"("idempotencyKey");
+CREATE INDEX "ProviderQuotaObservation_agentId_observedAt_idx" ON "ProviderQuotaObservation"("agentId", "observedAt");
+CREATE INDEX "ProviderQuotaObservation_provider_quotaWindow_observedAt_idx" ON "ProviderQuotaObservation"("provider", "quotaWindow", "observedAt");
+CREATE INDEX "ProviderQuotaObservation_status_observedAt_idx" ON "ProviderQuotaObservation"("status", "observedAt");
+
+-- AddForeignKey
+ALTER TABLE "ProviderQuotaObservation" ADD CONSTRAINT "ProviderQuotaObservation_agentId_fkey" FOREIGN KEY ("agentId") REFERENCES "Agent"("id") ON DELETE CASCADE ON UPDATE CASCADE;
