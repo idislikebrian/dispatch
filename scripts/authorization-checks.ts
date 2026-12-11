@@ -240,7 +240,7 @@ export async function runAuthorizationChecks(options: CheckOptions): Promise<{ p
     }
 
     // Agent enrollment.
-    const request = { agentName: `qa-authz-enrolled-${run}`, harness: 'synthetic', project: 'Experimental', permissions: ['heartbeat:write', 'telemetry:read', 'interrupts:claim'] };
+    const request = { agentName: `qa-authz-enrolled-${run}`, harness: 'synthetic', project: 'Experimental', permissions: ['heartbeat:write', 'events:write', 'telemetry:read', 'interrupts:claim'] };
     if (!options.agentEnrollment) {
       await expect('anonymous, enrollment off', 403, anon, 'POST', '/api/enrollment/requests', { body: request });
       await expect('anonymous, enrollment off', 403, anon, 'POST', '/api/enrollment/exchange', { body: { requestId: 'x', exchangeToken: 'x' } });
@@ -253,12 +253,15 @@ export async function runAuthorizationChecks(options: CheckOptions): Promise<{ p
       await expect('operator approves', 200, operator, 'POST', `/api/enrollment/requests/${exchange.requestId}`, { body: { action: 'approve' } });
       await expect('wrong exchange token', 401, anon, 'POST', '/api/enrollment/exchange', { body: { ...exchange, exchangeToken: 'wrong' } });
       const granted = await expect('exchange', 200, anon, 'POST', '/api/enrollment/exchange', { body: exchange });
-      check('enrolled agent receives write permissions only', JSON.stringify(granted.data?.permissions) === '["heartbeat:write"]');
+      check('enrolled agent receives observer permissions only', JSON.stringify(granted.data?.permissions) === '["heartbeat:write","events:write","telemetry:read"]');
       await expect('exchange reuse', 409, anon, 'POST', '/api/enrollment/exchange', { body: exchange });
       const identity = await prisma.authenticatedIdentity.findUniqueOrThrow({ where: { keyId: granted.data.keyId } });
       const enrolled: Actor = { agent: { id: identity.id, agentId: identity.agentId!, name: request.agentName, keyId: granted.data.keyId, secret: granted.data.secret } };
       await expect('enrolled agent', 200, enrolled, 'POST', '/api/ingest/heartbeat', { body: bodies(request.agentName).heartbeat });
-      await expect('enrolled agent has no read access', 403, enrolled, 'GET', '/api/agents');
+      const scopedAgents = await expect('enrolled agent has scoped read access', 200, enrolled, 'GET', '/api/agents');
+      check('scoped agent list contains only itself', Array.isArray(scopedAgents.data) && scopedAgents.data.every((item: { id?: string }) => item.id === identity.agentId));
+      await expect('enrolled agent readback', 200, enrolled, 'GET', `/api/telemetry/readback?agentId=${identity.agentId}`);
+      await expect('enrolled agent cross-agent readback denied', 403, enrolled, 'GET', `/api/telemetry/readback?agentId=${full.agent.agentId}`);
       await expect('enrolled agent has no admin access', 403, enrolled, 'GET', '/api/auth/identities');
       const hijack = await expect('request naming an existing agent', 201, anon, 'POST', '/api/enrollment/requests', { body: { ...request, agentName: full.agent.name } });
       await expect('approval never reissues a credential', 409, operator, 'POST', `/api/enrollment/requests/${hijack.data?.requestId}`, { body: { action: 'approve' } });
