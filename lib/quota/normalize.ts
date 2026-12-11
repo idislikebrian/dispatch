@@ -3,6 +3,19 @@ export const QUOTA_STATUSES = ['fresh', 'stale', 'unavailable', 'unsupported', '
 
 export type QuotaSource = (typeof QUOTA_SOURCES)[number];
 export type QuotaStatus = (typeof QUOTA_STATUSES)[number];
+export type QuotaAlertKind = 'pre-exhaustion' | 'exhaustion';
+
+export function alertDedupeKey(agentId: string, observation: Pick<NormalizedQuota, 'provider' | 'quotaWindow' | 'quotaScope' | 'resetAt' | 'observedAt'>, kind: QuotaAlertKind): string {
+  const resetFingerprint = observation.resetAt?.toISOString() ?? observation.observedAt.toISOString().slice(0, 10);
+  return [agentId, observation.provider, observation.quotaWindow, observation.quotaScope, kind, resetFingerprint].join('|');
+}
+
+export function quotaAlertKind(observation: Pick<NormalizedQuota, 'remaining' | 'limit' | 'status' | 'source'>): QuotaAlertKind | null {
+  if (observation.status !== 'fresh' || observation.remaining === null || !['measured', 'provider-reported'].includes(observation.source)) return null;
+  if (observation.remaining === 0) return 'exhaustion';
+  if (observation.limit !== null && observation.limit > 0 && observation.remaining / observation.limit <= 0.2) return 'pre-exhaustion';
+  return null;
+}
 
 export interface QuotaInput {
   agentName: string;

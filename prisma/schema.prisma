@@ -166,6 +166,7 @@ model Agent {
   events            AgentEvent[]
   costEvents        AgentCostEvent[]
   quotaObservations ProviderQuotaObservation[]
+  quotaAlerts       ProviderQuotaAlert[]
   interrupts        AgentInterrupt[]
   identity          AuthenticatedIdentity?
 
@@ -362,9 +363,9 @@ model AgentEvent {
 }
 
 model ProviderQuotaObservation {
-  id                 String    @id @default(cuid())
+  id                 String               @id @default(cuid())
   agentId            String
-  agent              Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agent              Agent                @relation(fields: [agentId], references: [id], onDelete: Cascade)
   project            Project?
   provider           String
   accountRef         String?
@@ -380,13 +381,39 @@ model ProviderQuotaObservation {
   providerObservedAt DateTime?
   errorCode          String?
   errorMessage       String?
-  idempotencyKey     String    @unique
+  idempotencyKey     String               @unique
   metadata           Json?
-  createdAt          DateTime  @default(now())
+  alerts             ProviderQuotaAlert[]
+  createdAt          DateTime             @default(now())
 
   @@index([agentId, observedAt])
   @@index([provider, quotaWindow, observedAt])
   @@index([status, observedAt])
+}
+
+model ProviderQuotaAlert {
+  id              String                   @id @default(cuid())
+  agentId         String
+  agent           Agent                    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  observationId   String
+  observation     ProviderQuotaObservation @relation(fields: [observationId], references: [id], onDelete: Cascade)
+  project         Project?
+  provider        String
+  quotaWindow     String
+  quotaScope      String
+  kind            String
+  dedupeKey       String                   @unique
+  remaining       Float?
+  limit           Float?
+  resetAt         DateTime?
+  firstObservedAt DateTime
+  lastObservedAt  DateTime
+  occurrences     Int                      @default(1)
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  @@index([agentId, provider, quotaWindow, kind, lastObservedAt])
+  @@index([project, kind, lastObservedAt])
 }
 
 model AgentCostEvent {

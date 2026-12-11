@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Prisma, Project } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { authorizeAgent, authorizeOperator, hasIdentityScope } from '@/lib/security';
-import { normalizeQuotaObservation, type QuotaInput } from '@/lib/quota/normalize';
+import { alertDedupeKey, normalizeQuotaObservation, quotaAlertKind, type QuotaInput } from '@/lib/quota/normalize';
 
 const projects = new Set(Object.values(Project));
 
@@ -25,8 +25,23 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const normalized = normalizeQuotaObservation({ ...body, metadata: safeMetadata(body.metadata) ?? undefined });
     const agent = await prisma.agent.findUnique({ where: { name: body.agentName }, select: { id: true } });
     if (!agent) return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
-    const row = await prisma.providerQuotaObservation.create({ data: { ...normalized, project: body.project as Project | undefined, agentId: agent.id, metadata: normalized.metadata === null ? Prisma.JsonNull : (normalized.metadata as Prisma.InputJsonValue) } });
-    return NextResponse.json({ id: row.id, status: row.status, duplicate: false }, { status: 201 });
+    const alertKind = quotaAlertKind(normalized);
+    const result = await prisma.$transaction(async (tx) => {
+      const row = await tx.providerQuotaObservation.create({ data: { ...normalized, project: body.project as Project | undefined, agentId: agent.id, metadata: normalized.metadata === null ? Prisma.JsonNull : (normalized.metadata as Prisma.InputJsonValue) } });
+      let alert: { kind: string; occurrences: number } | null = null;
+      if (alertKind) {
+        const dedupeKey = alertDedupeKey(agent.id, normalized, alertKind);
+        const saved = await tx.providerQuotaAlert.upsert({
+          where: { dedupeKey },
+          create: { agentId: agent.id, observationId: row.id, project: body.project as Project | undefined, provider: normalized.provider, quotaWindow: normalized.quotaWindow, quotaScope: normalized.quotaScope, kind: alertKind, dedupeKey, remaining: normalized.remaining, limit: normalized.limit, resetAt: normalized.resetAt, firstObservedAt: normalized.observedAt, lastObservedAt: normalized.observedAt },
+          update: { observationId: row.id, remaining: normalized.remaining, limit: normalized.limit, resetAt: normalized.resetAt, lastObservedAt: normalized.observedAt, occurrences: { increment: 1 } },
+          select: { kind: true, occurrences: true },
+        });
+        alert = saved;
+      }
+      return { row, alert };
+    });
+    return NextResponse.json({ id: result.row.id, status: result.row.status, alert: result.alert ? { kind: result.alert.kind, deduplicated: result.alert.occurrences > 1 } : null, duplicate: false }, { status: 201 });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       const body = await request.clone().json().catch(() => ({})) as Partial<QuotaInput>;
@@ -47,7 +62,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     where: { ...(url.searchParams.get('agentName') ? { agent: { name: url.searchParams.get('agentName')! } } : {}), ...(url.searchParams.get('provider') ? { provider: url.searchParams.get('provider')! } : {}), ...(url.searchParams.get('quotaWindow') ? { quotaWindow: url.searchParams.get('quotaWindow')! } : {}) },
     orderBy: { observedAt: 'desc' },
     take: Math.min(Math.max(Number(url.searchParams.get('limit') ?? 100) || 100, 1), 250),
-    include: { agent: { select: { name: true } } },
+    include: { agent: { select: { name: true } }, alerts: { orderBy: { lastObservedAt: 'desc' }, take: 5, select: { kind: true, occurrences: true, dedupeKey: true, lastObservedAt: true } } },
   });
   return NextResponse.json(rows.map(({ agent, ...row }) => ({ ...row, agentName: agent.name })));
 }

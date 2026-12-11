@@ -1,6 +1,7 @@
 .container { display: grid; gap: 24px; max-width: 1180px; margin: 0 auto; padding: 32px; }
 .container header h1 { margin: 0 0 8px; }
 .container header p, .muted { color: #6b7280; }
+.alert { color: #b45309; font-weight: 600; }
 .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 22px; }
 .list { display: grid; gap: 12px; }
 .row { display: flex; justify-content: space-between; gap: 24px; padding: 16px 0; border-bottom: 1px solid #eef0f3; }
