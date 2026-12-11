@@ -7,18 +7,36 @@ on:
       - 'prisma/migrations/**'
       - 'scripts/migration-release-check.ts'
       - 'package.json'
+      - '.github/workflows/migration-guard.yml'
+      - '.github/workflows/protected-migrate.yml'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: dispatch_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d dispatch_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      DATABASE_URL: ${{ secrets.DISPATCH_MIGRATION_DATABASE_URL }}
+      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/dispatch_ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24.x
           cache: npm
       - run: npm ci
+      - name: Apply all migrations to disposable CI database
+        run: npm run db:migrate:deploy
       - run: npm run migration:check

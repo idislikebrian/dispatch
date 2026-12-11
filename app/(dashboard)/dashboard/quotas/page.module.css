@@ -1,0 +1,13 @@
+.container { display: grid; gap: 24px; max-width: 1180px; margin: 0 auto; padding: 32px; }
+.container header h1 { margin: 0 0 8px; }
+.container header p, .muted { color: #6b7280; }
+.alert { color: #b45309; font-weight: 600; }
+.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 22px; }
+.list { display: grid; gap: 12px; }
+.row { display: flex; justify-content: space-between; gap: 24px; padding: 16px 0; border-bottom: 1px solid #eef0f3; }
+.row:last-child { border-bottom: 0; }
+.row span, .row small { display: block; color: #6b7280; margin-top: 5px; }
+.value { min-width: 220px; text-align: right; }
+.status { text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; }
+.fresh { color: #0f766e; } .stale { color: #b45309; } .unavailable, .unsupported { color: #6b7280; } .contradictory { color: #b91c1c; }
+.error { color: #b91c1c; }

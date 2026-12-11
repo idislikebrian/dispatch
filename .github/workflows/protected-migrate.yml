@@ -1,0 +1,119 @@
+name: protected migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Non-production target to migrate'
+        required: true
+        type: choice
+        options: [preview, ci]
+        default: preview
+  workflow_call:
+    inputs:
+      target:
+        description: 'Non-production target to migrate'
+        required: true
+        type: string
+    secrets:
+      DATABASE_URL:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: Migrate ${{ inputs.target }} only
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: dispatch-${{ inputs.target }}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: dispatch_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d dispatch_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PROTECTED_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - name: Select and validate isolated target
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$TARGET" == "ci" ]]; then
+            export DATABASE_URL='postgresql://postgres@127.0.0.1:5432/dispatch_ci'
+          elif [[ "$TARGET" == "preview" ]]; then
+            [[ -n "${PROTECTED_DATABASE_URL:-}" ]] || { echo 'Protected preview DATABASE_URL is not configured'; exit 1; }
+            export DATABASE_URL="$PROTECTED_DATABASE_URL"
+          else
+            echo 'Refusing unknown or production target'
+            exit 1
+          fi
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+          target = os.environ['TARGET']
+          url = os.environ['DATABASE_URL']
+          parsed = urlsplit(url)
+          host = (parsed.hostname or '').lower()
+          db = (parsed.path or '').lstrip('/')
+          if any(value in host or value in db.lower() for value in ('dispatch-taupe.vercel.app', 'production', 'prod')):
+              raise SystemExit('Refusing production-looking database target')
+          if target == 'ci' and not (host in {'127.0.0.1', 'localhost'} and db == 'dispatch_ci'):
+              raise SystemExit('CI target must be the disposable local dispatch_ci database')
+          if target == 'preview' and not db.startswith('dispatch_preview'):
+              raise SystemExit('Preview target must use a dispatch_preview database')
+          print(f'validated_target={target} database_host={host} database_name={db}')
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write(f'DATABASE_URL={url}\n')
+          PY
+      - name: Backup before migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stamp=$(date -u +%Y%m%d-%H%M%S)
+          dir="$RUNNER_TEMP/dispatch-migration-$TARGET-$stamp"
+          mkdir -p "$dir"
+          pg_dump --format=custom --file="$dir/pre-migration.dump" "$DATABASE_URL"
+          pg_dump --schema-only --no-owner "$DATABASE_URL" > "$dir/pre-migration.schema.sql"
+          chmod 600 "$dir"/*
+          sha256sum "$dir"/* | tee "$dir/checksums.txt"
+          cat > "$dir/ROLLBACK.md" <<'EOF'
+          Rollback is intentionally manual and target-scoped. For isolated non-production only:
+          pg_restore --clean --if-exists --no-owner --dbname="$DATABASE_URL" pre-migration.dump
+          For additive migrations, prefer application rollback to the pre-migration commit and retain the new tables.
+          Never use this artifact or command against production.
+          EOF
+          echo "MIGRATION_EVIDENCE_DIR=$dir" >> "$GITHUB_ENV"
+      - name: Apply protected migration
+        run: npx prisma migrate deploy
+      - name: Verify migration and schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx prisma migrate status
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -At <<'SQL'
+          select to_regclass('public."ProviderQuotaObservation"');
+          select to_regclass('public."ProviderQuotaAlert"');
+          SQL
+      - name: Upload backup and rollback evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: dispatch-${{ inputs.target }}-migration-evidence-${{ github.run_id }}
+          path: ${{ env.MIGRATION_EVIDENCE_DIR }}
+          if-no-files-found: error
+          retention-days: 14
