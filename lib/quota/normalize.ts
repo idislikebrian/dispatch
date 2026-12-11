@@ -5,9 +5,12 @@ export type QuotaSource = (typeof QUOTA_SOURCES)[number];
 export type QuotaStatus = (typeof QUOTA_STATUSES)[number];
 export type QuotaAlertKind = 'pre-exhaustion' | 'exhaustion';
 
-export function alertDedupeKey(agentId: string, observation: Pick<NormalizedQuota, 'provider' | 'quotaWindow' | 'quotaScope' | 'resetAt' | 'observedAt'>, kind: QuotaAlertKind): string {
+export function alertDedupeKey(agentId: string, observation: Pick<NormalizedQuota, 'provider' | 'accountRef' | 'quotaWindow' | 'quotaScope' | 'resetAt' | 'observedAt'>, kind: QuotaAlertKind): string {
   const resetFingerprint = observation.resetAt?.toISOString() ?? observation.observedAt.toISOString().slice(0, 10);
-  return [agentId, observation.provider, observation.quotaWindow, observation.quotaScope, kind, resetFingerprint].join('|');
+  const ownerFingerprint = observation.quotaScope === 'shared-account' && observation.accountRef
+    ? `shared:${observation.provider}:${observation.accountRef}`
+    : `agent:${agentId}`;
+  return [ownerFingerprint, observation.provider, observation.quotaWindow, observation.quotaScope, kind, resetFingerprint].join('|');
 }
 
 export function quotaAlertKind(observation: Pick<NormalizedQuota, 'remaining' | 'limit' | 'status' | 'source'>): QuotaAlertKind | null {
