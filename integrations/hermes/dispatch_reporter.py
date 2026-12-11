@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-ALLOWED_OPERATIONS = frozenset({"heartbeat", "event", "telemetry_read"})
+ALLOWED_OPERATIONS = frozenset({"heartbeat", "event", "telemetry_read", "quota"})
 
 
 class ReporterConfigError(RuntimeError):
@@ -130,6 +130,13 @@ class DispatchReporter:
             "project": self.config.project,
             "metadata": {"source": "hermes-native-reporter"},
         })
+
+    def quota(self, observation: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        payload = dict(observation)
+        payload.setdefault("agentName", self.config.agent_name)
+        payload.setdefault("project", self.config.project)
+        payload.setdefault("metadata", {"source": "hermes-native-provider-quota"})
+        return self._request("quota", "/api/ingest/quota", payload)
 
     def telemetry_readback(self, agent_id: str | None = None) -> tuple[int, dict[str, Any]]:
         path = "/api/telemetry/readback"
