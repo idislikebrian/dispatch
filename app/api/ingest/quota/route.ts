@@ -62,7 +62,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     where: { ...(url.searchParams.get('agentName') ? { agent: { name: url.searchParams.get('agentName')! } } : {}), ...(url.searchParams.get('provider') ? { provider: url.searchParams.get('provider')! } : {}), ...(url.searchParams.get('quotaWindow') ? { quotaWindow: url.searchParams.get('quotaWindow')! } : {}) },
     orderBy: { observedAt: 'desc' },
     take: Math.min(Math.max(Number(url.searchParams.get('limit') ?? 100) || 100, 1), 250),
-    include: { agent: { select: { name: true } }, alerts: { orderBy: { lastObservedAt: 'desc' }, take: 5, select: { kind: true, occurrences: true, dedupeKey: true, lastObservedAt: true } } },
+    include: { agent: { select: { name: true } }, alerts: { orderBy: { lastObservedAt: 'desc' }, take: 5, select: { kind: true, quotaScope: true, occurrences: true, dedupeKey: true, lastObservedAt: true } } },
   });
   return NextResponse.json(rows.map(({ agent, ...row }) => ({ ...row, agentName: agent.name })));
 }

@@ -16,6 +16,16 @@ test('deduplicates repeated AUTONOMOUS pre-exhaustion observations in one reset 
   assert.equal(alertDedupeKey('agent-1', first, 'pre-exhaustion'), alertDedupeKey('agent-1', second, 'pre-exhaustion'));
 });
 
+test('deduplicates shared-account alerts across reporter agents', () => {
+  const shared = normalizeQuotaObservation({ ...base, quotaScope: 'shared-account', accountRef: 'openrouter-shared-account', idempotencyKey: 'quota-alert-shared-1' }, now);
+  assert.equal(alertDedupeKey('mateo-id', shared, 'pre-exhaustion'), alertDedupeKey('paco-id', shared, 'pre-exhaustion'));
+});
+
+test('keeps individual-agent alert keys distinct', () => {
+  const individual = normalizeQuotaObservation({ ...base, quotaScope: 'AUTONOMOUS', accountRef: 'acct_redacted_01', idempotencyKey: 'quota-alert-individual-1' }, now);
+  assert.notEqual(alertDedupeKey('mateo-id', individual, 'pre-exhaustion'), alertDedupeKey('paco-id', individual, 'pre-exhaustion'));
+});
+
 test('keeps self-review and exhaustion alert keys distinct', () => {
   const selfReview = normalizeQuotaObservation({ ...base, quotaScope: 'self-review', remaining: 0, idempotencyKey: 'quota-alert-dedupe-3' }, now);
   const autonomous = normalizeQuotaObservation({ ...base, remaining: 0, idempotencyKey: 'quota-alert-dedupe-4' }, now);
