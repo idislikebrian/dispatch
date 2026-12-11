@@ -91,7 +91,7 @@ class DispatchReporter:
         body = "" if payload is None else json.dumps(payload, separators=(",", ":"), sort_keys=True)
         timestamp = str(int(time.time() * 1000))
         nonce = secrets.token_urlsafe(18)
-        signature = sign(secret, "GET" if payload is None else "POST", path, timestamp, nonce, body)
+        signature = sign(secret, "GET" if payload is None else "POST", urllib.parse.urlsplit(path).path, timestamp, nonce, body)
         headers = {
             "content-type": "application/json",
             "x-dispatch-key-id": key_id,
