@@ -31,6 +31,8 @@ export default function ObjectivesPage() {
     } finally { setLoading(false); }
   }
 
+  // `load` intentionally captures the current filters; changing any filter starts a fresh request.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, [search, status, project]);
 
   return <div className={styles.container}>
