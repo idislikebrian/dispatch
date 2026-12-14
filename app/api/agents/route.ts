@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { authorizeTelemetryRead } from '@/lib/security';
 import { deriveOfficeAgentState } from '@/lib/telemetry/office';
+import { parseAgentView } from '@/lib/agents/view';
 
-// GET /api/agents — all agents with derived status and last heartbeat timestamp
+// GET /api/agents — agents for the requested lifecycle view with derived status and last heartbeat timestamp
 export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     const auth = await authorizeTelemetryRead(request);
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const params = new URL(request.url).searchParams;
     const includeSynthetic = params.get('includeSynthetic') === 'true';
-    const view = params.get('view') ?? 'active';
+    const view = parseAgentView(params.get('view'));
     const lifecycleWhere = view === 'active'
       ? { classification: { in: ['persistent', 'ephemeral'] } }
       : view === 'history'
