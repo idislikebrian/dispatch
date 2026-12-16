@@ -14,6 +14,7 @@ type Agent = {
 
 export default function AgentsPage() {
   const [items, setItems] = useState<Agent[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -24,10 +25,16 @@ export default function AgentsPage() {
         return response.json() as Promise<Agent[]>;
       })
       .then((data) => {
-        if (active) setItems(data);
+        if (active) {
+          setItems(data);
+          setLoading(false);
+        }
       })
       .catch(() => {
-        if (active) setError('could not load agent status');
+        if (active) {
+          setError('could not load agent status');
+          setLoading(false);
+        }
       });
     return () => {
       active = false;
@@ -53,7 +60,8 @@ export default function AgentsPage() {
       {error && <p className={styles.error} role="alert">{error}</p>}
       <section className={styles.list} aria-labelledby="agent-status-heading">
         <h2 id="agent-status-heading">Agent status</h2>
-        {items.length === 0 && !error && <p>no agent status available.</p>}
+        {loading && <p>Loading agent status…</p>}
+        {!loading && items.length === 0 && !error && <p>no agent status available.</p>}
         {items.map((item) => (
           <article className={styles.card} key={item.id}>
             <div className={styles.row}>
