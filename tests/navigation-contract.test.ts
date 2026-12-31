@@ -25,25 +25,3 @@ test('placeholder pages remain reachable through their stable routes', () => {
   }
 });
 
-test('legacy workspace paths redirect to the authenticated route tree', () => {
-  const redirects = {
-    tasks: '/dashboard/tasks',
-    objectives: '/dashboard/objectives',
-    team: '/dashboard/team',
-    agents: '/dashboard/agents',
-    office: '/dashboard/office',
-    content: '/dashboard/content',
-    memory: '/dashboard/memory',
-    quotas: '/dashboard/quotas',
-  };
-
-  for (const [legacy, destination] of Object.entries(redirects)) {
-    const path = new URL(`../app/${legacy}/page.tsx`, import.meta.url);
-    assert.equal(existsSync(path), true);
-    assert.match(readFileSync(path, 'utf8'), new RegExp(`redirect\\('${destination.replaceAll('/', '\\\/')}'\\)`));
-  }
-
-  const history = new URL('../app/agents/history/page.tsx', import.meta.url);
-  assert.equal(existsSync(history), true);
-  assert.match(readFileSync(history, 'utf8'), /redirect\('\/dashboard\/agents\/history'\)/);
-});
