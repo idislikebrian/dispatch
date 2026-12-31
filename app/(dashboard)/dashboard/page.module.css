@@ -9,7 +9,7 @@
   margin-bottom: 2rem;
   padding: 2rem;
   background: linear-gradient(to right, hsl(var(--primary) / 0.05), hsl(var(--primary) / 0.02));
-  border-radius: var(--radius);
+  border-radius: 0;
   border: 1px solid hsl(var(--border));
 }
 
@@ -115,7 +115,7 @@
 
 .chart span {
   background: hsl(var(--primary));
-  border-radius: 0.2rem 0.2rem 0 0;
+  border-radius: 0;
   flex: 1;
   min-height: 0.25rem;
 }
