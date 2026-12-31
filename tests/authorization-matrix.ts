@@ -8,7 +8,8 @@ export type Access =
   | 'telemetry-read'    // operator, or agent with telemetry:read limited to itself
   | 'heartbeat:write' | 'events:write' | 'costs:write'  // bound agent, own records only
   | 'interrupt-create'  // operator, and interrupts enabled
-  | 'interrupt-claim';  // target agent with interrupts:claim, and interrupts enabled
+  | 'interrupt-claim'  // target agent with interrupts:claim, and interrupts enabled
+  | 'cron-secret';      // Vercel cron, exact bearer secret
 
 export const ROUTES: Record<string, Access> = {
   'POST /api/auth/login': 'public',
@@ -27,6 +28,7 @@ export const ROUTES: Record<string, Access> = {
   'PATCH /api/content/[id]': 'operator',
   'GET /api/integrations/linear/issues': 'operator',
   'POST /api/integrations/linear/sync': 'operator',
+  'GET /api/cron/linear-sync': 'cron-secret',
   'GET /api/agents': 'telemetry-read',
   'GET /api/agents/classification': 'telemetry-read',
   'GET /api/activity': 'telemetry-read',
@@ -61,4 +63,5 @@ export const REQUIRED_GUARDS: Record<Access, string[]> = {
   'costs:write': ["authorizeAgent(request, 'costs:write')", 'hasIdentityScope('],
   'interrupt-create': ['authorizeOperator(', 'interruptsEnabled()'],
   'interrupt-claim': ["authorizeAgent(request, 'interrupts:claim')", 'interruptsEnabled()'],
+  'cron-secret': ['isCronAuthorized('],
 };
