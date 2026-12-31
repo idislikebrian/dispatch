@@ -8,20 +8,20 @@ const navItemsSource = sidebar.slice(sidebar.indexOf('const navItems'), sidebar.
 const parentSource = navItemsSource.replace(/children: \[[\s\S]*?\n    \],/g, '');
 const topLevelLabels = [...parentSource.matchAll(/label: '([^']+)'/g)].map((match) => match[1]);
 
-test('sidebar exposes exactly five operator workspaces', () => {
-  assert.deepEqual(topLevelLabels, ['Office', 'Work', 'Agents', 'Content', 'Memory']);
+test('sidebar hides placeholder workspaces while keeping real workspaces visible', () => {
+  assert.deepEqual(topLevelLabels, ['Office', 'Work', 'Agents', 'Content']);
+  assert.doesNotMatch(navItemsSource, /label: 'Memory'/);
+  assert.doesNotMatch(navItemsSource, /label: 'Tasks'/);
+  assert.doesNotMatch(navItemsSource, /label: 'Team'/);
 });
 
-test('work and agent views remain reachable as nested internal navigation', () => {
-  for (const href of [
-    '/dashboard/tasks',
-    '/dashboard/objectives',
-    '/dashboard/team',
-    '/dashboard/agents',
-    '/dashboard/agents/history',
-    '/dashboard/quotas',
+test('placeholder pages remain reachable through their stable routes', () => {
+  for (const path of [
+    '../app/(dashboard)/dashboard/tasks/page.tsx',
+    '../app/(dashboard)/dashboard/team/page.tsx',
+    '../app/(dashboard)/dashboard/memory/page.tsx',
   ]) {
-    assert.match(sidebar, new RegExp(`href: '${href.replaceAll('/', '\\\/')}'`));
+    assert.equal(existsSync(new URL(path, import.meta.url)), true);
   }
 });
 

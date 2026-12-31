@@ -16,7 +16,6 @@ const navItems = [
     label: 'Work',
     icon: CheckSquareIcon,
     children: [
-      { href: '/dashboard/tasks', label: 'Tasks' },
       { href: '/dashboard/objectives', label: 'Objectives' },
     ],
   },
@@ -25,14 +24,12 @@ const navItems = [
     label: 'Agents',
     icon: KeyIcon,
     children: [
-      { href: '/dashboard/team', label: 'Team' },
       { href: '/dashboard/agents', label: 'Agents' },
       { href: '/dashboard/agents/history', label: 'Agent History' },
       { href: '/dashboard/quotas', label: 'Quotas' },
     ],
   },
   { href: '/dashboard/content', label: 'Content', icon: FileTextIcon },
-  { href: '/dashboard/memory', label: 'Memory', icon: BrainIcon },
 ];
 
 export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
