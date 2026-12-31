@@ -44,6 +44,8 @@
     "@types/node": "^20.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^15.5.29",
     "prisma": "^6.19.2",
     "tsx": "^4.7.0",
     "typescript": "^5.3.0"

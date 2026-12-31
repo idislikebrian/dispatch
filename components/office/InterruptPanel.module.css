@@ -8,10 +8,10 @@
   letter-spacing: 0.07em;
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
+.deferred {
+  margin: 0;
+  color: var(--grey);
+  line-height: 1.5;
 }
 
 .field {

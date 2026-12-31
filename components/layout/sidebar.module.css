@@ -150,6 +150,35 @@
   flex-shrink: 0;
 }
 
+.navGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.subnav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0 0 0.375rem 2.5rem;
+  border-left: 1px solid hsl(var(--sidebar-border));
+  padding-left: 0.5rem;
+}
+
+.subnavLink {
+  color: hsl(var(--sidebar-foreground));
+  text-decoration: none;
+  font-size: 0.8125rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.subnavLink:hover,
+.subnavLinkActive {
+  background: hsl(var(--sidebar-accent));
+  color: hsl(var(--sidebar-accent-foreground));
+}
+
 /* ── Footer ── */
 .footer {
   padding: 1rem;

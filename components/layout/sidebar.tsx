@@ -10,15 +10,26 @@ interface SidebarProps {
 }
 
 const navItems = [
-  { href: '/dashboard/tasks', label: 'Tasks', icon: CheckSquareIcon },
-  { href: '/dashboard/content', label: 'Content', icon: FileTextIcon },
-  { href: '/dashboard/memory', label: 'Memory', icon: BrainIcon },
-  { href: '/dashboard/team', label: 'Team', icon: UsersIcon },
-  { href: '/dashboard/agents', label: 'Agents', icon: KeyIcon },
-  { href: '/dashboard/agents/history', label: 'Agent History', icon: ClockIcon },
   { href: '/dashboard/office', label: 'Office', icon: BuildingIcon },
-  { href: '/dashboard/objectives', label: 'Objectives', icon: TargetIcon },
-  { href: '/dashboard/quotas', label: 'Quotas', icon: TargetIcon },
+  {
+    href: '/dashboard/tasks',
+    label: 'Work',
+    icon: CheckSquareIcon,
+    children: [
+      { href: '/dashboard/objectives', label: 'Objectives' },
+    ],
+  },
+  {
+    href: '/dashboard/agents',
+    label: 'Agents',
+    icon: KeyIcon,
+    children: [
+      { href: '/dashboard/agents', label: 'Agents' },
+      { href: '/dashboard/agents/history', label: 'Agent History' },
+      { href: '/dashboard/quotas', label: 'Quotas' },
+    ],
+  },
+  { href: '/dashboard/content', label: 'Content', icon: FileTextIcon },
 ];
 
 export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
@@ -56,15 +67,33 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             const Icon = item.icon;
 
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
-                onClick={onClose}
-              >
-                <Icon className={styles.icon} />
-                {item.label}
-              </Link>
+              <div key={item.href} className={styles.navGroup}>
+                <Link
+                  href={item.href}
+                  className={`${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
+                  onClick={onClose}
+                >
+                  <Icon className={styles.icon} />
+                  {item.label}
+                </Link>
+                {item.children ? (
+                  <div className={styles.subnav} aria-label={`${item.label} views`}>
+                    {item.children.map((child) => {
+                      const isChildActive = pathname === child.href || pathname.startsWith(`${child.href}/`);
+                      return (
+                        <Link
+                          key={child.href}
+                          href={child.href}
+                          className={`${styles.subnavLink} ${isChildActive ? styles.subnavLinkActive : ''}`}
+                          onClick={onClose}
+                        >
+                          {child.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
             );
           })}
         </nav>
