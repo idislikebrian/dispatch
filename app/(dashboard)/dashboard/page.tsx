@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { prisma } from '@/lib/db';
-import { buildAwayRecap, type RecapItem, type RecapSection } from '@/lib/away-recap';
+import { buildAwayRecap, dedupeQuotaAlerts, type RecapItem, type RecapSection } from '@/lib/away-recap';
 import styles from './page.module.css';
 
 export const metadata = { title: 'Dispatch · Away recap' };
@@ -12,7 +12,7 @@ async function loadAwayRecap() {
   const results = await Promise.allSettled([
     prisma.agent.findMany({ where: { isSynthetic: false, classification: { in: ['persistent', 'ephemeral'] } }, select: { id: true, name: true, heartbeats: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, createdAt: true } } } }),
     prisma.agentEvent.findMany({ where: { type: 'error', createdAt: { gte: start } }, orderBy: { createdAt: 'desc' }, take: 50, select: { id: true, message: true, createdAt: true, agent: { select: { name: true } } } }),
-    prisma.providerQuotaAlert.findMany({ where: { lastObservedAt: { gte: start } }, orderBy: { lastObservedAt: 'desc' }, take: 50, select: { id: true, provider: true, kind: true, lastObservedAt: true, agent: { select: { name: true } } } }),
+    prisma.providerQuotaAlert.findMany({ where: { lastObservedAt: { gte: start } }, orderBy: { lastObservedAt: 'desc' }, take: 50, select: { id: true, provider: true, kind: true, quotaWindow: true, quotaScope: true, lastObservedAt: true, agent: { select: { id: true, name: true } } } }),
     prisma.enrollmentRequest.findMany({ where: { status: 'pending', expiresAt: { gt: now } }, orderBy: { createdAt: 'asc' }, select: { id: true, agentName: true, harness: true, createdAt: true } }),
     prisma.linearIssueSnapshot.findMany({ where: { status: 'In Review', archived: false }, orderBy: { sourceUpdatedAt: 'desc' }, take: 50, select: { identifier: true, title: true, url: true, sourceUpdatedAt: true } }),
     prisma.executionReceipt.findMany({ where: { state: 'verified', verificationState: 'verified', verifiedAt: { gte: start } }, orderBy: { verifiedAt: 'desc' }, take: 50, select: { id: true, commandRef: true, verifiedAt: true, evidenceRef: true, agent: { select: { name: true } } } }),
@@ -23,7 +23,7 @@ async function loadAwayRecap() {
   const failureReason = (index: number, label: string) => results[index].status === 'rejected' ? `${label} unavailable` : undefined;
   const agentRows = value<Array<{ id: string; name: string; heartbeats: Array<{ status: string; createdAt: Date }> }>>(0);
   const errorRows = value<Array<{ id: string; message: string; createdAt: Date; agent: { name: string } }>>(1);
-  const quotaRows = value<Array<{ id: string; provider: string; kind: string; lastObservedAt: Date; agent: { name: string } }>>(2);
+  const quotaRows = value<Array<{ id: string; provider: string; kind: string; quotaWindow: string; quotaScope: string; lastObservedAt: Date; agent: { id: string; name: string } }>>(2);
   const enrollmentRows = value<Array<{ id: string; agentName: string; harness: string; createdAt: Date }>>(3);
   const linearRows = value<Array<{ identifier: string; title: string; url: string | null; sourceUpdatedAt: Date | null }>>(4);
   const receiptRows = value<Array<{ id: string; commandRef: string | null; verifiedAt: Date | null; evidenceRef: string | null; agent: { name: string } | null }>>(5);
@@ -34,7 +34,7 @@ async function loadAwayRecap() {
     const heartbeat = agent.heartbeats[0];
     return !heartbeat || heartbeat.createdAt < staleCutoff || ['offline', 'error'].includes(heartbeat.status);
   }).map((agent) => ({ id: `agent-${agent.id}`, title: `${agent.name} is ${agent.heartbeats[0]?.status ?? 'unavailable'}`, detail: agent.heartbeats[0] ? `last heartbeat ${agent.heartbeats[0].createdAt.toLocaleString()}` : 'no heartbeat observed', href: '/dashboard/agents', observedAt: agent.heartbeats[0]?.createdAt }));
-  const quotaItems: RecapItem[] = (quotaRows ?? []).map((row) => ({ id: `quota-${row.id}`, title: `${row.agent.name}: ${row.provider} quota alert`, detail: row.kind, href: '/dashboard/quotas', observedAt: row.lastObservedAt }));
+  const quotaItems: RecapItem[] = dedupeQuotaAlerts(quotaRows ?? []).map((row) => ({ id: `quota-${row.id}`, title: `${row.agent.name}: ${row.provider} quota alert`, detail: row.kind, href: '/dashboard/quotas', observedAt: row.lastObservedAt }));
   const enrollmentItems: RecapItem[] = (enrollmentRows ?? []).map((row) => ({ id: `enrollment-${row.id}`, title: `Enrollment request: ${row.agentName}`, detail: `${row.harness} · pending operator review`, href: '/dashboard/agents', observedAt: row.createdAt }));
   const linearItems: RecapItem[] = (linearRows ?? []).map((row) => ({ id: `linear-${row.identifier}`, title: `${row.identifier}: ${row.title}`, detail: 'Linear · In Review', href: row.url ?? '/dashboard/objectives', observedAt: row.sourceUpdatedAt }));
   const errorItems: RecapItem[] = (errorRows ?? []).map((row) => ({ id: `error-${row.id}`, title: `${row.agent.name}: ${row.message}`, detail: row.createdAt.toLocaleString(), href: '/dashboard/agents/history', observedAt: row.createdAt }));

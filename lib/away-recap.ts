@@ -6,6 +6,28 @@ export type RecapItem = {
   observedAt?: string | Date | null;
 };
 
+export type QuotaRecapRow = {
+  id: string;
+  provider: string;
+  kind: string;
+  quotaWindow: string;
+  quotaScope: string;
+  lastObservedAt: string | Date;
+  agent: { id: string; name: string };
+};
+
+/** Keep the newest row for each alert identity without collapsing distinct scopes or windows. */
+export function dedupeQuotaAlerts<T extends QuotaRecapRow>(rows: T[]): T[] {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    const key = [row.agent.id, row.provider, row.kind, row.quotaWindow, row.quotaScope].join('\\u001f');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+
 export type RecapSection = {
   available: boolean;
   reason?: string;
